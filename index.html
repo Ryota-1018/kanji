@@ -1,0 +1,58 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>すきま漢字練習</title>
+<meta name="claude:search" content="中学校で習う漢字を、1回10問で気軽に学べるアプリ。読みは漢字の単語を見て読み方を考え、書きはひらがなを見て漢字の書き方を考える。めくって自分で答え合わせをし、苦手を復習できる。">
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--fg:#1f2430;--sub:#6b7280;--ac:#3b6fe0;--ok:#1f9d61;--ng:#d6455d;--line:#d9dfea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15171d;--card:#20232c;--fg:#eceef4;--sub:#9aa0ad;--ac:#7fa6ff;--line:#353a47;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#15171d;--card:#20232c;--fg:#eceef4;--sub:#9aa0ad;--ac:#7fa6ff;--line:#353a47;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:28rem;margin:auto;padding:16px;text-align:center}
+button{display:block;width:100%;margin:8px 0;padding:14px;font:inherit;font-size:1.15rem;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:14px;cursor:pointer}
+button.main{border-color:var(--ac);color:var(--ac);font-weight:bold}
+button.ok{border-color:var(--ok);color:var(--ok)}button.ng{border-color:var(--ng);color:var(--ng)}
+.q{font-size:3rem;font-family:"Klee One","UD Digi Kyokasho N-R",serif}.w{font-size:2rem}small{color:var(--sub)}
+</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"></head><body><main id="m"></main>
+<script>
+let D=[];try{D=JSON.parse(localStorage.getItem('words'))||[]}catch(e){}
+const m=document.getElementById('m'),name={r:'読み',w:'書き'};
+let weak={r:[],w:[]};try{const s=JSON.parse(localStorage.getItem('sq2'));if(s)weak=s}catch(e){}
+const save=()=>{try{localStorage.setItem('sq2',JSON.stringify(weak))}catch(e){}};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let Q=[],n=0,score=0,mode,review;
+function el(tag,html,cls,fn){const e=document.createElement(tag);e.innerHTML=html;if(cls)e.className=cls;if(fn)e.onclick=fn;m.append(e);return e}
+function home(){
+ m.innerHTML='';el('h1','すきま漢字練習');
+ if(!D.length){el('p','最初に words.json を読み込んでください');const f=el('input','');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const x=JSON.parse(await f.files[0].text());if(!Array.isArray(x)||!x.length)throw 0;D=x;localStorage.setItem('words',JSON.stringify(x));home()}catch(e){alert('読み込めませんでした')}};return}
+ for(const t of ['r','w']){
+  weak[t]=weak[t].filter(x=>!D.length||D.some(d=>d[0]===x));
+  el('h2',name[t]);el('small',t=='r'?'漢字の単語を見て、読み方を考える':'ひらがなを見て、漢字の書き方を考える');
+  el('button',name[t]+'の練習（10問）','main',()=>start(t,false));
+  if(weak[t].length)el('button',`苦手を復習（${weak[t].length}語）`,'',()=>start(t,true));
+ }
+}
+function start(t,v){mode=t;review=v;Q=mix(v?D.filter(d=>weak[t].includes(d[0])):D).slice(0,10);n=score=0;ask()}
+function ask(){
+ if(n>=Q.length)return end();
+ m.innerHTML='';const [w,r]=Q[n],read=mode=='r';
+ el('small',`${name[mode]}　${n+1} / ${Q.length}`);
+ el('div',read?w:r,'q');
+ el('p',read?'読み方を考えてください':'漢字でどう書くか考えてください（指や紙で書いてみよう）');
+ const b=el('button','答えを見る','main',()=>{
+  b.remove();q.remove();
+  el('div',read?r:w,'q');
+  el('button','できた ○','ok',()=>mark(true));el('button','まだ ×','ng',()=>mark(false));
+ });
+ const q=el('button','やめる','',home);
+}
+function mark(good){
+ const w=Q[n][0],L=weak[mode].filter(x=>x!==w);
+ if(good)score++;else L.push(w);
+ weak[mode]=L;save();n++;ask();
+}
+function end(){
+ m.innerHTML='';el('h1',`${score} / ${Q.length} できた`);
+ if(!review||weak[mode].length)el('button','もう10問','main',()=>start(mode,review));
+ el('button','ホームへ','',home);
+}
+home();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
